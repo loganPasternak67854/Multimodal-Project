@@ -9,10 +9,7 @@ class IntegrityViolationError(RuntimeError):
     pass
 
 class ComputationalIntegrityChecker:
-    """
-    Enforces numerical stability and geometric invariants across the matching pipeline.
-    Aborts training immediately with a detailed exception report upon violation.
-    """
+    #Indpendent Checker 1
 
     def __init__(self, norm_tol: float = 1e-5, strict: bool = True):
         self.norm_tol = norm_tol
@@ -89,3 +86,20 @@ class ComputationalIntegrityChecker:
                 "SoftTargetScaleGate",
                 f"Invalid soft-target interpolation weight beta={beta}. Must satisfy beta in [0, 1]."
             )
+
+class SemanticRetrievalChecker:
+    #Independent Checker 2
+
+    def __init__(self, min_feature_std: float = 1e-3):
+        self.min_feature_std = min_feature_std
+
+    def check_representation_diversity(self, embeddings: torch.Tensor, name: str):
+        """Detects representation collapse across batch items."""
+        pooled = embeddings.mean(dim=1) if embeddings.ndim == 3 else embeddings
+        batch_std = pooled.std(dim=0).mean().item()
+        if batch_std < self.min_feature_std:
+            raise IntegrityViolationError(
+                f"[SemanticGate: FeatureCollapse] '{name}' collapsed across batch (mean std={batch_std:.3e} < {self.min_feature_std})."
+            )
+
+    

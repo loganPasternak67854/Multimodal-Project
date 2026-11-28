@@ -35,7 +35,7 @@ class SharedProjectionHead(nn.Module):
 class DirectionalLGMMStream(nn.Module):
     """
     Computes unidirectional Local-to-Global Multiscale Matching (Query -> Context)
-    for all pairs (M queries x N contexts) in a batch.
+    for all pairs (M queries x N contexts) in a batch without materializing [M, N, L_q, D].
     """
 
     def __init__(
@@ -60,32 +60,34 @@ class DirectionalLGMMStream(nn.Module):
         self.checker.check_l2_normalized(query_seq, "query_seq")
         self.checker.check_l2_normalized(context_seq, "context_seq")
 
-        M, L_q, D = query_seq.shape
-        N, L_c, _ = context_seq.shape
-
         # Local-Local Interaction: s_{ij} = f_{q,i}^T f_{c,j} -> [M, N, L_q, L_c]
         sim_matrix = torch.einsum("mld,nkd->mnlk", query_seq, context_seq)
         self.checker.check_cosine_bounds(sim_matrix, "local_local_sim")
 
-        # Normalize s_{ij} across the query length dimension 
+        # Normalize s_{ij} across the query length dimension (L_q)
         s_bar = sim_matrix / torch.sqrt(torch.sum(sim_matrix ** 2, dim=2, keepdim=True) + 1e-8)
 
         # Softmax along context length dimension (L_c)
         weights = F.softmax(s_bar / self.tau_w, dim=-1)
         self.checker.check_attention_distribution(weights, "local_attention_weights", dim=-1)
 
-        # Local-Global Interaction: v_{q,i}^c = sum_j w_{ij} f_{c,j} -> [M, N, L_q, D]
-        context_aware_query = torch.einsum("mnlk,nkd->mnld", weights, context_seq)
-        context_aware_query_norm = safe_l2_normalize(context_aware_query, dim=-1)
-        self.checker.check_l2_normalized(context_aware_query_norm, "context_aware_query")
+        # Local-Global Interaction via dot-product identity (avoids [M, N, L_q, D] memory spike):
+        # f_{q,i}^T v_{q,i}^c = sum_j w_{ij} (f_{q,i}^T f_{c,j}) -> [M, N, L_q]
+        dot_unnorm = torch.sum(weights * sim_matrix, dim=-1)
 
-        # Cosine similarity S(f_{q,i}, v_{q,i}^c) -> [M, N, L_q]
-        query_expanded = query_seq.unsqueeze(1).expand(M, N, L_q, D)
-        local_global_sim = torch.sum(query_expanded * context_aware_query_norm, dim=-1)
+        # ||v_{q,i}^c||_2 = sqrt(sum_{j,k} w_{ij} w_{ik} (f_{c,j}^T f_{c,k})) -> [M, N, L_q]
+        context_gram = torch.bmm(context_seq, context_seq.transpose(1, 2))
+        v_norm_sq = torch.einsum("mnli,nij,mnlj->mnl", weights, context_gram, weights)
+        v_norm = torch.sqrt(torch.clamp(v_norm_sq, min=0.0))
+
+        local_global_sim = torch.where(
+            v_norm == 0,
+            torch.zeros_like(dot_unnorm),
+            dot_unnorm / torch.clamp(v_norm, min=1e-12),
+        )
         self.checker.check_cosine_bounds(local_global_sim, "local_global_sim")
 
         # Global-Global Interaction via LogSumExp (LSE) pooling
-        # S_g = (1 / lambda) * logsumexp(lambda * S(f_{q,i}, v_{q,i}^c), dim=-1)
         S_g = torch.logsumexp(self.lse_lambda * local_global_sim, dim=-1) / self.lse_lambda
         self.checker.check_finite(S_g, "global_directional_S_g")
         return S_g
@@ -115,8 +117,8 @@ class BidirectionalLGMM(nn.Module):
         self.t2a_stream = DirectionalLGMMStream(tau_w, lse_lambda, self.checker)
 
     def compute_cross_modal_sim(self, f_a: torch.Tensor, f_t: torch.Tensor) -> torch.Tensor:
-        s_a2t = self.a2t_stream(f_a, f_t)             
-        s_t2a = self.t2a_stream(f_t, f_a).transpose(0, 1)  
+        s_a2t = self.a2t_stream(f_a, f_t)
+        s_t2a = self.t2a_stream(f_t, f_a).transpose(0, 1)
         s_sym = 0.5 * (s_a2t + s_t2a)
         self.checker.check_finite(s_sym, "symmetric_S_g_AT")
         return s_sym
