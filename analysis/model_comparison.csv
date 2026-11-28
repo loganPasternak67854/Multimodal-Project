@@ -1,0 +1,4 @@
+Model_Key,Model_Name,T2A_R@1,T2A_R@5,T2A_R@10,A2T_R@1,A2T_R@5,A2T_R@10,Mean_R@1,Wall_Time_Min,Peak_RSS_MB
+mmt,Multi-Modal Transformer (MMT),0.5,1.9,3.3,0.2,2.4,3.6,0.35,13.3,4678.8
+asym_lgmm,Unidirectional LGMM (Asymmetric),0.6,2.2,4.0,0.6,2.3,3.8,0.6,20.78,3833.14
+bi_lgmm,Bidirectional LGMM (Ours),0.8,3.3,5.5,0.6,3.3,5.7,0.7,28.97,3717.97
