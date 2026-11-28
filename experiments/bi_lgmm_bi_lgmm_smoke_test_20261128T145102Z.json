@@ -1,0 +1,246 @@
+{
+  "schema_version": "1.0",
+  "run_id": "bi_lgmm_bi_lgmm_smoke_test_20261128T145102Z",
+  "assignment": "project",
+  "observations": [
+    {
+      "source": "audiocaps_audio_encoder",
+      "modality": "audio",
+      "timestamp": "20261128T145102Z",
+      "payload_ref": "synthetic://in_memory/test/audio_embeddings.npy"
+    },
+    {
+      "source": "audiocaps_text_encoder",
+      "modality": "text",
+      "timestamp": "20261128T145102Z",
+      "payload_ref": "synthetic://in_memory/test/text_embeddings.npy"
+    }
+  ],
+  "claims": [
+    {
+      "claim_id": "CLM-GEOM-01",
+      "claim_type": "geometric",
+      "statement": "All frame and word embeddings satisfy L2-normalization within +/- 1e-05 and cosine similarities remain in [-1, 1].",
+      "risk_tier": "high",
+      "confidence": 1.0,
+      "evidence_ids": [
+        "audiocaps_audio_encoder",
+        "audiocaps_text_encoder"
+      ]
+    },
+    {
+      "claim_id": "CLM-FUSION-02",
+      "claim_type": "fusion",
+      "statement": "Cross-modal similarity evaluation (bi_lgmm) achieved T2A R@1=73.44% and A2T R@1=78.12% without NaN/Inf instability.",
+      "risk_tier": "medium",
+      "confidence": 1.0,
+      "evidence_ids": [
+        "audiocaps_audio_encoder",
+        "audiocaps_text_encoder"
+      ]
+    }
+  ],
+  "obligations": [
+    {
+      "obligation_id": "OBL-01",
+      "claim_id": "CLM-GEOM-01",
+      "checker_id": "L2NormalizationGate",
+      "description": "Verify ||z||_2 = 1.0 +/- norm_tol prior to similarity matrix multiplication.",
+      "required": true
+    },
+    {
+      "obligation_id": "OBL-02",
+      "claim_id": "CLM-GEOM-01",
+      "checker_id": "ZeroVectorGate",
+      "description": "Reject zero-norm vectors prior to cosine normalization.",
+      "required": true
+    },
+    {
+      "obligation_id": "OBL-03",
+      "claim_id": "CLM-GEOM-01",
+      "checker_id": "CosineBoundsGate",
+      "description": "Enforce S(f, v) in [-1, 1] across local-local and local-global scales.",
+      "required": true
+    },
+    {
+      "obligation_id": "OBL-04",
+      "claim_id": "CLM-FUSION-02",
+      "checker_id": "AttentionDistributionGate",
+      "description": "Verify softmax attention weights sum to 1.0 across context length.",
+      "required": true
+    },
+    {
+      "obligation_id": "OBL-05",
+      "claim_id": "CLM-FUSION-02",
+      "checker_id": "FiniteValueGate",
+      "description": "Verify global similarity S_g(A, T) and CMSC losses contain zero NaN/Inf values.",
+      "required": true
+    },
+    {
+      "obligation_id": "OBL-06",
+      "claim_id": "CLM-FUSION-02",
+      "checker_id": "SoftTargetScaleGate",
+      "description": "Verify soft-target interpolation weight beta=0.3 lies in [0, 1].",
+      "required": true
+    }
+  ],
+  "checker_results": [
+    {
+      "checker_id": "L2NormalizationGate",
+      "checker_kind": "deterministic",
+      "passed": true,
+      "message": "All projected embeddings satisfied ||z||_2 = 1.0 +/- 1e-05.",
+      "scope": "local_embeddings"
+    },
+    {
+      "checker_id": "ZeroVectorGate",
+      "checker_kind": "deterministic",
+      "passed": true,
+      "message": "Zero vector count = 0 across all batches.",
+      "scope": "local_embeddings"
+    },
+    {
+      "checker_id": "CosineBoundsGate",
+      "checker_kind": "deterministic",
+      "passed": true,
+      "message": "All local-local and local-global cosine scores within [-1, 1].",
+      "scope": "similarity_matrices"
+    },
+    {
+      "checker_id": "AttentionDistributionGate",
+      "checker_kind": "deterministic",
+      "passed": true,
+      "message": "Attention weight rows summed to 1.0 within tolerance.",
+      "scope": "cross_attention_weights"
+    },
+    {
+      "checker_id": "FiniteValueGate",
+      "checker_kind": "deterministic",
+      "passed": true,
+      "message": "0 NaN and 0 Inf values detected across S_g and CMSC loss terms.",
+      "scope": "global_scores_and_losses"
+    },
+    {
+      "checker_id": "SoftTargetScaleGate",
+      "checker_kind": "protocol",
+      "passed": true,
+      "message": "Soft-target scale beta=0.3 verified in [0, 1].",
+      "scope": "cmsc_loss_config"
+    }
+  ],
+  "action_gates": [
+    {
+      "claim_id": "CLM-GEOM-01",
+      "risk_tier": "high",
+      "outcome": "act",
+      "reason": "All geometric normalization and cosine bound invariants satisfied.",
+      "obligations_met": true
+    },
+    {
+      "claim_id": "CLM-FUSION-02",
+      "risk_tier": "medium",
+      "outcome": "act",
+      "reason": "Numerical stability verified and peak RSS (1.312 GB) within 16 GB CPU budget.",
+      "obligations_met": true
+    }
+  ],
+  "failures_injected": [],
+  "outcome": "act",
+  "receipt_metadata": {
+    "timestamp_utc": "20261128T145102Z",
+    "experiment_name": "bi_lgmm_smoke_test",
+    "model_type": "bi_lgmm",
+    "num_trainable_parameters": 1312768,
+    "device": "cpu",
+    "hardware": {
+      "platform": "macOS-15.6.1-arm64-arm-64bit",
+      "processor": "arm",
+      "logical_cpus": 11,
+      "total_system_ram_gb": 18.0
+    }
+  },
+  "wall_time": {
+    "total_wall_time_sec": 6.4289,
+    "total_wall_time_min": 0.1071,
+    "total_wall_time_hours": 0.001786,
+    "training_loop_sec": 3.736,
+    "test_evaluation_sec": 0.1762,
+    "avg_epoch_sec": 1.868
+  },
+  "memory_consumption": {
+    "initial_rss_mb": 189.55,
+    "final_rss_mb": 1208.08,
+    "peak_rss_mb": 1343.34,
+    "peak_rss_gb": 1.3119,
+    "net_rss_delta_mb": 1153.8,
+    "python_heap_peak_mb": 134.77,
+    "gpu_peak_allocated_mb": null
+  },
+  "test_retrieval_metrics": {
+    "A2T_R@1": 78.125,
+    "A2T_R@5": 95.3125,
+    "A2T_R@10": 100.0,
+    "T2A_R@1": 73.4375,
+    "T2A_R@5": 96.875,
+    "T2A_R@10": 100.0
+  },
+  "hyperparameters": {
+    "data": {
+      "mode": "synthetic",
+      "train_size": 256,
+      "val_size": 64,
+      "test_size": 64,
+      "audio_in_dim": 768,
+      "text_in_dim": 768,
+      "shared_dim": 512,
+      "max_audio_frames": 32,
+      "max_text_tokens": 20
+    },
+    "model": {
+      "type": "bi_lgmm",
+      "tau_w": 0.25,
+      "lse_lambda": 10.0
+    },
+    "loss": {
+      "tau": 0.07,
+      "beta": 0.3
+    },
+    "training": {
+      "epochs": 2,
+      "batch_size": 32,
+      "lr": 0.001,
+      "num_workers": 0,
+      "save_dir": "./checkpoints_smoke"
+    }
+  },
+  "epoch_trace": [
+    {
+      "epoch": 1,
+      "train_loss": 19.283044,
+      "val_metrics": {
+        "A2T_R@1": 17.1875,
+        "A2T_R@5": 54.6875,
+        "A2T_R@10": 67.1875,
+        "T2A_R@1": 25.0,
+        "T2A_R@5": 51.5625,
+        "T2A_R@10": 62.5
+      },
+      "epoch_wall_time_sec": 1.8978,
+      "rss_memory_mb": 1190.06
+    },
+    {
+      "epoch": 2,
+      "train_loss": 2.513781,
+      "val_metrics": {
+        "A2T_R@1": 70.3125,
+        "A2T_R@5": 93.75,
+        "A2T_R@10": 98.4375,
+        "T2A_R@1": 68.75,
+        "T2A_R@5": 92.1875,
+        "T2A_R@10": 96.875
+      },
+      "epoch_wall_time_sec": 1.8251,
+      "rss_memory_mb": 1207.88
+    }
+  ]
+}

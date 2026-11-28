@@ -1,0 +1,639 @@
+{
+  "schema_version": "1.0",
+  "run_id": "mmt_bi_lgmm_audiocaps_cpu_20261128T173320Z",
+  "assignment": "project",
+  "observations": [
+    {
+      "source": "audiocaps_audio_encoder",
+      "modality": "audio",
+      "timestamp": "20261128T173320Z",
+      "payload_ref": "./data/audiocaps_cached/test/audio_embeddings.npy"
+    },
+    {
+      "source": "audiocaps_text_encoder",
+      "modality": "text",
+      "timestamp": "20261128T173320Z",
+      "payload_ref": "./data/audiocaps_cached/test/text_embeddings.npy"
+    }
+  ],
+  "claims": [
+    {
+      "claim_id": "CLM-GEOM-01",
+      "claim_type": "geometric",
+      "statement": "All frame and word embeddings satisfy L2-normalization within +/- 1e-05 and cosine similarities remain in [-1, 1].",
+      "risk_tier": "high",
+      "confidence": 1.0,
+      "evidence_ids": [
+        "audiocaps_audio_encoder",
+        "audiocaps_text_encoder"
+      ]
+    },
+    {
+      "claim_id": "CLM-FUSION-02",
+      "claim_type": "fusion",
+      "statement": "Cross-modal similarity evaluation (mmt) achieved T2A R@1=0.50% and A2T R@1=0.20% without NaN/Inf instability.",
+      "risk_tier": "medium",
+      "confidence": 1.0,
+      "evidence_ids": [
+        "audiocaps_audio_encoder",
+        "audiocaps_text_encoder"
+      ]
+    }
+  ],
+  "obligations": [
+    {
+      "obligation_id": "OBL-01",
+      "claim_id": "CLM-GEOM-01",
+      "checker_id": "L2NormalizationGate",
+      "description": "Verify ||z||_2 = 1.0 +/- norm_tol prior to similarity matrix multiplication.",
+      "required": true
+    },
+    {
+      "obligation_id": "OBL-02",
+      "claim_id": "CLM-GEOM-01",
+      "checker_id": "ZeroVectorGate",
+      "description": "Reject zero-norm vectors prior to cosine normalization.",
+      "required": true
+    },
+    {
+      "obligation_id": "OBL-03",
+      "claim_id": "CLM-GEOM-01",
+      "checker_id": "CosineBoundsGate",
+      "description": "Enforce S(f, v) in [-1, 1] across local-local and local-global scales.",
+      "required": true
+    },
+    {
+      "obligation_id": "OBL-04",
+      "claim_id": "CLM-FUSION-02",
+      "checker_id": "AttentionDistributionGate",
+      "description": "Verify softmax attention weights sum to 1.0 across context length.",
+      "required": true
+    },
+    {
+      "obligation_id": "OBL-05",
+      "claim_id": "CLM-FUSION-02",
+      "checker_id": "FiniteValueGate",
+      "description": "Verify global similarity S_g(A, T) and CMSC losses contain zero NaN/Inf values.",
+      "required": true
+    },
+    {
+      "obligation_id": "OBL-06",
+      "claim_id": "CLM-FUSION-02",
+      "checker_id": "SoftTargetScaleGate",
+      "description": "Verify soft-target interpolation weight beta=0.3 lies in [0, 1].",
+      "required": true
+    }
+  ],
+  "checker_results": [
+    {
+      "checker_id": "L2NormalizationGate",
+      "checker_kind": "deterministic",
+      "passed": true,
+      "message": "All projected embeddings satisfied ||z||_2 = 1.0 +/- 1e-05.",
+      "scope": "local_embeddings"
+    },
+    {
+      "checker_id": "ZeroVectorGate",
+      "checker_kind": "deterministic",
+      "passed": true,
+      "message": "Zero vector count = 0 across all batches.",
+      "scope": "local_embeddings"
+    },
+    {
+      "checker_id": "CosineBoundsGate",
+      "checker_kind": "deterministic",
+      "passed": true,
+      "message": "All local-local and local-global cosine scores within [-1, 1].",
+      "scope": "similarity_matrices"
+    },
+    {
+      "checker_id": "AttentionDistributionGate",
+      "checker_kind": "deterministic",
+      "passed": true,
+      "message": "Attention weight rows summed to 1.0 within tolerance.",
+      "scope": "cross_attention_weights"
+    },
+    {
+      "checker_id": "FiniteValueGate",
+      "checker_kind": "deterministic",
+      "passed": true,
+      "message": "0 NaN and 0 Inf values detected across S_g and CMSC loss terms.",
+      "scope": "global_scores_and_losses"
+    },
+    {
+      "checker_id": "SoftTargetScaleGate",
+      "checker_kind": "protocol",
+      "passed": true,
+      "message": "Soft-target scale beta=0.3 verified in [0, 1].",
+      "scope": "cmsc_loss_config"
+    }
+  ],
+  "action_gates": [
+    {
+      "claim_id": "CLM-GEOM-01",
+      "risk_tier": "high",
+      "outcome": "act",
+      "reason": "All geometric normalization and cosine bound invariants satisfied.",
+      "obligations_met": true
+    },
+    {
+      "claim_id": "CLM-FUSION-02",
+      "risk_tier": "medium",
+      "outcome": "act",
+      "reason": "Numerical stability verified and peak RSS (4.569 GB) within 16 GB CPU budget.",
+      "obligations_met": true
+    }
+  ],
+  "failures_injected": [],
+  "outcome": "act",
+  "receipt_metadata": {
+    "timestamp_utc": "20261128T173320Z",
+    "experiment_name": "bi_lgmm_audiocaps_cpu",
+    "model_type": "mmt",
+    "num_trainable_parameters": 5518336,
+    "device": "cpu",
+    "hardware": {
+      "platform": "macOS-15.6.1-arm64-arm-64bit",
+      "processor": "arm",
+      "logical_cpus": 11,
+      "total_system_ram_gb": 18.0
+    }
+  },
+  "wall_time": {
+    "total_wall_time_sec": 798.0746,
+    "total_wall_time_min": 13.3012,
+    "total_wall_time_hours": 0.221687,
+    "training_loop_sec": 794.3656,
+    "test_evaluation_sec": 1.1442,
+    "avg_epoch_sec": 26.4789
+  },
+  "memory_consumption": {
+    "initial_rss_mb": 190.2,
+    "final_rss_mb": 4487.67,
+    "peak_rss_mb": 4678.8,
+    "peak_rss_gb": 4.5691,
+    "net_rss_delta_mb": 4488.59,
+    "python_heap_peak_mb": 62.43,
+    "gpu_peak_allocated_mb": null
+  },
+  "test_retrieval_metrics": {
+    "A2T_R@1": 0.2,
+    "A2T_R@5": 2.4,
+    "A2T_R@10": 3.6,
+    "T2A_R@1": 0.5,
+    "T2A_R@5": 1.9,
+    "T2A_R@10": 3.3
+  },
+  "hyperparameters": {
+    "data": {
+      "mode": "cached_numpy",
+      "cache_dir": "./data/audiocaps_cached",
+      "train_size": 8000,
+      "val_size": 1000,
+      "test_size": 1000,
+      "audio_in_dim": 768,
+      "text_in_dim": 768,
+      "shared_dim": 512,
+      "max_audio_frames": 64,
+      "max_text_tokens": 30
+    },
+    "model": {
+      "type": "mmt",
+      "tau_w": 0.25,
+      "lse_lambda": 10.0
+    },
+    "loss": {
+      "tau": 0.07,
+      "beta": 0.3
+    },
+    "training": {
+      "epochs": 30,
+      "batch_size": 32,
+      "lr": 0.001,
+      "num_workers": 0,
+      "save_dir": "./checkpoints"
+    }
+  },
+  "epoch_trace": [
+    {
+      "epoch": 1,
+      "train_loss": 17.505176,
+      "val_metrics": {
+        "A2T_R@1": 0.2,
+        "A2T_R@5": 1.0,
+        "A2T_R@10": 1.4,
+        "T2A_R@1": 0.0,
+        "T2A_R@5": 0.3,
+        "T2A_R@10": 0.4
+      },
+      "epoch_wall_time_sec": 26.6394,
+      "rss_memory_mb": 4228.83
+    },
+    {
+      "epoch": 2,
+      "train_loss": 17.317198,
+      "val_metrics": {
+        "A2T_R@1": 0.2,
+        "A2T_R@5": 0.9,
+        "A2T_R@10": 1.3,
+        "T2A_R@1": 0.2,
+        "T2A_R@5": 0.5,
+        "T2A_R@10": 1.2
+      },
+      "epoch_wall_time_sec": 25.6443,
+      "rss_memory_mb": 4345.39
+    },
+    {
+      "epoch": 3,
+      "train_loss": 17.317617,
+      "val_metrics": {
+        "A2T_R@1": 0.2,
+        "A2T_R@5": 0.5,
+        "A2T_R@10": 1.0,
+        "T2A_R@1": 0.0,
+        "T2A_R@5": 0.2,
+        "T2A_R@10": 0.6
+      },
+      "epoch_wall_time_sec": 25.5876,
+      "rss_memory_mb": 4472.7
+    },
+    {
+      "epoch": 4,
+      "train_loss": 17.207937,
+      "val_metrics": {
+        "A2T_R@1": 0.2,
+        "A2T_R@5": 0.7,
+        "A2T_R@10": 2.1,
+        "T2A_R@1": 0.2,
+        "T2A_R@5": 0.8,
+        "T2A_R@10": 2.0
+      },
+      "epoch_wall_time_sec": 25.1241,
+      "rss_memory_mb": 4490.92
+    },
+    {
+      "epoch": 5,
+      "train_loss": 16.623457,
+      "val_metrics": {
+        "A2T_R@1": 0.4,
+        "A2T_R@5": 1.0,
+        "A2T_R@10": 2.1,
+        "T2A_R@1": 0.1,
+        "T2A_R@5": 0.9,
+        "T2A_R@10": 1.6
+      },
+      "epoch_wall_time_sec": 25.2569,
+      "rss_memory_mb": 4498.94
+    },
+    {
+      "epoch": 6,
+      "train_loss": 16.445597,
+      "val_metrics": {
+        "A2T_R@1": 0.2,
+        "A2T_R@5": 1.3,
+        "A2T_R@10": 2.3,
+        "T2A_R@1": 0.3,
+        "T2A_R@5": 1.0,
+        "T2A_R@10": 2.9
+      },
+      "epoch_wall_time_sec": 26.3083,
+      "rss_memory_mb": 4409.39
+    },
+    {
+      "epoch": 7,
+      "train_loss": 16.260054,
+      "val_metrics": {
+        "A2T_R@1": 0.0,
+        "A2T_R@5": 0.7,
+        "A2T_R@10": 1.3,
+        "T2A_R@1": 0.2,
+        "T2A_R@5": 0.9,
+        "T2A_R@10": 1.7
+      },
+      "epoch_wall_time_sec": 25.7698,
+      "rss_memory_mb": 4393.38
+    },
+    {
+      "epoch": 8,
+      "train_loss": 16.195738,
+      "val_metrics": {
+        "A2T_R@1": 0.2,
+        "A2T_R@5": 1.2,
+        "A2T_R@10": 2.2,
+        "T2A_R@1": 0.0,
+        "T2A_R@5": 1.3,
+        "T2A_R@10": 2.9
+      },
+      "epoch_wall_time_sec": 26.7253,
+      "rss_memory_mb": 4359.48
+    },
+    {
+      "epoch": 9,
+      "train_loss": 15.976119,
+      "val_metrics": {
+        "A2T_R@1": 0.1,
+        "A2T_R@5": 1.5,
+        "A2T_R@10": 2.2,
+        "T2A_R@1": 0.3,
+        "T2A_R@5": 1.4,
+        "T2A_R@10": 2.9
+      },
+      "epoch_wall_time_sec": 28.1805,
+      "rss_memory_mb": 4063.67
+    },
+    {
+      "epoch": 10,
+      "train_loss": 15.787457,
+      "val_metrics": {
+        "A2T_R@1": 0.2,
+        "A2T_R@5": 0.9,
+        "A2T_R@10": 2.4,
+        "T2A_R@1": 0.1,
+        "T2A_R@5": 0.5,
+        "T2A_R@10": 1.5
+      },
+      "epoch_wall_time_sec": 26.228,
+      "rss_memory_mb": 4136.2
+    },
+    {
+      "epoch": 11,
+      "train_loss": 15.632723,
+      "val_metrics": {
+        "A2T_R@1": 0.2,
+        "A2T_R@5": 1.8,
+        "A2T_R@10": 3.2,
+        "T2A_R@1": 0.1,
+        "T2A_R@5": 0.9,
+        "T2A_R@10": 1.9
+      },
+      "epoch_wall_time_sec": 25.7433,
+      "rss_memory_mb": 4141.98
+    },
+    {
+      "epoch": 12,
+      "train_loss": 15.3884,
+      "val_metrics": {
+        "A2T_R@1": 0.1,
+        "A2T_R@5": 1.0,
+        "A2T_R@10": 2.3,
+        "T2A_R@1": 0.1,
+        "T2A_R@5": 0.8,
+        "T2A_R@10": 2.2
+      },
+      "epoch_wall_time_sec": 26.3119,
+      "rss_memory_mb": 4286.52
+    },
+    {
+      "epoch": 13,
+      "train_loss": 15.17792,
+      "val_metrics": {
+        "A2T_R@1": 0.1,
+        "A2T_R@5": 0.4,
+        "A2T_R@10": 2.3,
+        "T2A_R@1": 0.2,
+        "T2A_R@5": 1.3,
+        "T2A_R@10": 1.7
+      },
+      "epoch_wall_time_sec": 26.6758,
+      "rss_memory_mb": 4317.59
+    },
+    {
+      "epoch": 14,
+      "train_loss": 14.981191,
+      "val_metrics": {
+        "A2T_R@1": 0.3,
+        "A2T_R@5": 1.1,
+        "A2T_R@10": 2.6,
+        "T2A_R@1": 0.0,
+        "T2A_R@5": 1.1,
+        "T2A_R@10": 2.4
+      },
+      "epoch_wall_time_sec": 26.8657,
+      "rss_memory_mb": 4337.8
+    },
+    {
+      "epoch": 15,
+      "train_loss": 14.825403,
+      "val_metrics": {
+        "A2T_R@1": 0.3,
+        "A2T_R@5": 1.2,
+        "A2T_R@10": 2.5,
+        "T2A_R@1": 0.2,
+        "T2A_R@5": 1.1,
+        "T2A_R@10": 2.9
+      },
+      "epoch_wall_time_sec": 27.2617,
+      "rss_memory_mb": 4285.42
+    },
+    {
+      "epoch": 16,
+      "train_loss": 14.567695,
+      "val_metrics": {
+        "A2T_R@1": 0.4,
+        "A2T_R@5": 1.6,
+        "A2T_R@10": 3.1,
+        "T2A_R@1": 0.4,
+        "T2A_R@5": 2.0,
+        "T2A_R@10": 3.1
+      },
+      "epoch_wall_time_sec": 26.3536,
+      "rss_memory_mb": 4318.48
+    },
+    {
+      "epoch": 17,
+      "train_loss": 14.353917,
+      "val_metrics": {
+        "A2T_R@1": 0.3,
+        "A2T_R@5": 1.5,
+        "A2T_R@10": 3.0,
+        "T2A_R@1": 0.2,
+        "T2A_R@5": 1.3,
+        "T2A_R@10": 2.9
+      },
+      "epoch_wall_time_sec": 26.356,
+      "rss_memory_mb": 4359.58
+    },
+    {
+      "epoch": 18,
+      "train_loss": 14.063798,
+      "val_metrics": {
+        "A2T_R@1": 0.3,
+        "A2T_R@5": 1.5,
+        "A2T_R@10": 3.6,
+        "T2A_R@1": 0.3,
+        "T2A_R@5": 1.2,
+        "T2A_R@10": 2.6
+      },
+      "epoch_wall_time_sec": 26.3403,
+      "rss_memory_mb": 4374.58
+    },
+    {
+      "epoch": 19,
+      "train_loss": 13.852115,
+      "val_metrics": {
+        "A2T_R@1": 0.5,
+        "A2T_R@5": 1.1,
+        "A2T_R@10": 2.7,
+        "T2A_R@1": 0.2,
+        "T2A_R@5": 1.0,
+        "T2A_R@10": 2.2
+      },
+      "epoch_wall_time_sec": 26.9787,
+      "rss_memory_mb": 4389.58
+    },
+    {
+      "epoch": 20,
+      "train_loss": 13.547904,
+      "val_metrics": {
+        "A2T_R@1": 0.3,
+        "A2T_R@5": 1.6,
+        "A2T_R@10": 3.1,
+        "T2A_R@1": 0.3,
+        "T2A_R@5": 2.0,
+        "T2A_R@10": 3.1
+      },
+      "epoch_wall_time_sec": 27.6737,
+      "rss_memory_mb": 4391.36
+    },
+    {
+      "epoch": 21,
+      "train_loss": 13.366659,
+      "val_metrics": {
+        "A2T_R@1": 0.5,
+        "A2T_R@5": 1.8,
+        "A2T_R@10": 3.4,
+        "T2A_R@1": 0.5,
+        "T2A_R@5": 2.0,
+        "T2A_R@10": 3.0
+      },
+      "epoch_wall_time_sec": 26.839,
+      "rss_memory_mb": 4402.77
+    },
+    {
+      "epoch": 22,
+      "train_loss": 13.045795,
+      "val_metrics": {
+        "A2T_R@1": 0.5,
+        "A2T_R@5": 2.3,
+        "A2T_R@10": 4.1,
+        "T2A_R@1": 0.6,
+        "T2A_R@5": 1.9,
+        "T2A_R@10": 3.5
+      },
+      "epoch_wall_time_sec": 26.531,
+      "rss_memory_mb": 4406.44
+    },
+    {
+      "epoch": 23,
+      "train_loss": 12.818093,
+      "val_metrics": {
+        "A2T_R@1": 0.3,
+        "A2T_R@5": 2.3,
+        "A2T_R@10": 4.1,
+        "T2A_R@1": 0.3,
+        "T2A_R@5": 1.8,
+        "T2A_R@10": 4.0
+      },
+      "epoch_wall_time_sec": 26.4864,
+      "rss_memory_mb": 4418.69
+    },
+    {
+      "epoch": 24,
+      "train_loss": 12.468688,
+      "val_metrics": {
+        "A2T_R@1": 0.1,
+        "A2T_R@5": 1.5,
+        "A2T_R@10": 3.2,
+        "T2A_R@1": 0.5,
+        "T2A_R@5": 1.7,
+        "T2A_R@10": 2.9
+      },
+      "epoch_wall_time_sec": 26.4068,
+      "rss_memory_mb": 4418.73
+    },
+    {
+      "epoch": 25,
+      "train_loss": 12.141318,
+      "val_metrics": {
+        "A2T_R@1": 0.2,
+        "A2T_R@5": 1.2,
+        "A2T_R@10": 2.3,
+        "T2A_R@1": 0.1,
+        "T2A_R@5": 1.2,
+        "T2A_R@10": 2.7
+      },
+      "epoch_wall_time_sec": 27.074,
+      "rss_memory_mb": 4323.16
+    },
+    {
+      "epoch": 26,
+      "train_loss": 11.920325,
+      "val_metrics": {
+        "A2T_R@1": 0.3,
+        "A2T_R@5": 0.7,
+        "A2T_R@10": 1.5,
+        "T2A_R@1": 0.1,
+        "T2A_R@5": 1.0,
+        "T2A_R@10": 2.2
+      },
+      "epoch_wall_time_sec": 27.9005,
+      "rss_memory_mb": 4202.66
+    },
+    {
+      "epoch": 27,
+      "train_loss": 11.667099,
+      "val_metrics": {
+        "A2T_R@1": 0.1,
+        "A2T_R@5": 1.5,
+        "A2T_R@10": 2.6,
+        "T2A_R@1": 0.3,
+        "T2A_R@5": 1.2,
+        "T2A_R@10": 2.7
+      },
+      "epoch_wall_time_sec": 26.0254,
+      "rss_memory_mb": 4258.12
+    },
+    {
+      "epoch": 28,
+      "train_loss": 11.391964,
+      "val_metrics": {
+        "A2T_R@1": 0.5,
+        "A2T_R@5": 0.9,
+        "A2T_R@10": 2.7,
+        "T2A_R@1": 0.2,
+        "T2A_R@5": 1.5,
+        "T2A_R@10": 2.8
+      },
+      "epoch_wall_time_sec": 25.9459,
+      "rss_memory_mb": 4287.58
+    },
+    {
+      "epoch": 29,
+      "train_loss": 11.02823,
+      "val_metrics": {
+        "A2T_R@1": 0.4,
+        "A2T_R@5": 1.7,
+        "A2T_R@10": 2.7,
+        "T2A_R@1": 0.5,
+        "T2A_R@5": 1.3,
+        "T2A_R@10": 3.0
+      },
+      "epoch_wall_time_sec": 26.2861,
+      "rss_memory_mb": 4342.86
+    },
+    {
+      "epoch": 30,
+      "train_loss": 10.952245,
+      "val_metrics": {
+        "A2T_R@1": 0.2,
+        "A2T_R@5": 0.5,
+        "A2T_R@10": 2.1,
+        "T2A_R@1": 0.2,
+        "T2A_R@5": 1.2,
+        "T2A_R@10": 2.1
+      },
+      "epoch_wall_time_sec": 26.7394,
+      "rss_memory_mb": 4338.3
+    }
+  ]
+}
