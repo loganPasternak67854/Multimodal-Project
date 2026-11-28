@@ -2,14 +2,18 @@ import json
 import pytest
 import torch
 
-from src.integrity import ComputationalIntegrityChecker
+from src.integrity import ComputationalIntegrityChecker, SemanticRetrievalChecker
 from src.models import safe_l2_normalize
 from src.telemetry import ExperimentTracker
 
 
 @pytest.fixture
-def checker():
+def checker_1():
     return ComputationalIntegrityChecker(norm_tol=1e-5, strict=True)
+
+@pytest.fixture
+def checker_2():
+    return SemanticRetrievalChecker(min_feature_std=0.001)
 
 
 @pytest.fixture
